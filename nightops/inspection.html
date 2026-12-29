@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../triad-auth.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Inspection | CW Ops Hub</title>
+<link rel="stylesheet" href="nightops.css">
+</head>
+<body>
+<header class="head"><div class="bar">
+  <a class="logo" href="../">City Wide <b>Triad</b></a><div class="t">Ops Hub</div>
+  <a class="back" href="../">&larr; Hub</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="crumb"><a href="../">Ops Hub</a> / Night Ops</div>
+  <h1>Night Inspection</h1>
+  <p>One form per building. It saves to the ops sheet and emails the ops team a recap.</p>
+  <div class="tabs"><a class="cur" href="inspection.html">Inspection</a><a href="route.html">Route Sheet</a><a href="incident.html">Incident Report</a></div>
+</div></section>
+
+<main class="wrap">
+<form id="f" novalidate>
+  <div class="card">
+    <h2>The visit</h2>
+    <div class="row">
+      <div class="fld"><label class="f" for="inspector">Your name <span class="req">*</span></label><input id="inspector" autocomplete="name"></div>
+      <div class="fld"><label class="f" for="date">Date <span class="req">*</span></label><input id="date" type="date" data-today></div>
+    </div>
+    <div class="fld"><label class="f" for="building">Building <span class="req">*</span></label><input id="building" placeholder="Account or building name"></div>
+    <div class="row">
+      <div class="fld"><label class="f" for="city">City</label>
+        <select id="city"><option value="">Choose&hellip;</option><option>Greensboro</option><option>Winston-Salem</option><option>High Point</option><option>Burlington</option><option>Other</option></select></div>
+      <div class="fld"><label class="f" for="arrived">Time you walked in</label><input id="arrived" type="time" data-now></div>
+    </div>
+    <div class="fld"><label class="f" for="vendor">Cleaning company</label><input id="vendor" placeholder="Vendor name"></div>
+  </div>
+
+  <div class="card">
+    <h2>The crew</h2>
+    <div class="row">
+      <div class="fld"><label class="f" for="crewOn">Was the crew on site?</label>
+        <select id="crewOn"><option value="">Choose&hellip;</option><option>Yes</option><option>No, already left</option><option>No, not there yet</option><option>No-show</option></select></div>
+      <div class="fld"><label class="f" for="uniform">Right uniform / badges?</label>
+        <select id="uniform"><option value="">Choose&hellip;</option><option>Yes</option><option>No</option><option>Didn't see the crew</option></select></div>
+    </div>
+    <div class="fld"><label class="f" for="crewNames">Who was on the crew?</label><input id="crewNames" placeholder="Ask their names"></div>
+  </div>
+
+  <div class="card">
+    <h2>The clean</h2>
+    <div class="fld"><label class="f">Areas you checked</label>
+      <div class="ticks">
+        <label><input type="checkbox" name="areas" value="Restrooms">Restrooms</label>
+        <label><input type="checkbox" name="areas" value="Lobby / entry">Lobby / entry</label>
+        <label><input type="checkbox" name="areas" value="Offices">Offices</label>
+        <label><input type="checkbox" name="areas" value="Break room / kitchen">Break room / kitchen</label>
+        <label><input type="checkbox" name="areas" value="Trash">Trash</label>
+        <label><input type="checkbox" name="areas" value="Floors / carpet">Floors / carpet</label>
+        <label><input type="checkbox" name="areas" value="Dusting / high touch">Dusting / high touch</label>
+        <label><input type="checkbox" name="areas" value="Janitor closet">Janitor closet</label>
+      </div>
+    </div>
+    <div class="fld"><label class="f">Score the clean, 1 to 10 <span class="req">*</span></label>
+      <input type="hidden" id="score"><div class="score" data-for="score"></div>
+      <div class="hint">8 or above meets the standard.</div></div>
+    <div class="fld"><label class="f" for="issues">What was wrong? <span class="req hidden" id="issuesReq">*</span></label>
+      <textarea id="issues" placeholder="Say exactly what you saw and where"></textarea></div>
+    <div class="row">
+      <div class="fld"><label class="f" for="fixed">Fixed before you left?</label>
+        <select id="fixed"><option value="">Choose&hellip;</option><option>Yes, all of it</option><option>Some of it</option><option>No</option><option>Nothing to fix</option></select></div>
+      <div class="fld"><label class="f" for="followup">Follow-up: who and by when</label><input id="followup" placeholder="e.g. Crew, tomorrow night"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Supplies</h2>
+    <div class="fld"><label class="f">Building needs</label>
+      <div class="ticks">
+        <label><input type="checkbox" name="supplies" value="Toilet paper">Toilet paper</label>
+        <label><input type="checkbox" name="supplies" value="Paper towels">Paper towels</label>
+        <label><input type="checkbox" name="supplies" value="Hand soap">Hand soap</label>
+        <label><input type="checkbox" name="supplies" value="Trash liners">Trash liners</label>
+      </div>
+    </div>
+    <div class="fld"><label class="f" for="suppliesOther">Anything else</label><input id="suppliesOther" placeholder="What and how many"></div>
+  </div>
+
+  <div class="card">
+    <h2>Wrap up</h2>
+    <div class="fld"><label class="f" for="summary">Summary <span class="req">*</span></label>
+      <textarea id="summary" placeholder="Two or three sentences the FSM can read in the morning"></textarea></div>
+    <div class="fld photos"><label class="f" for="photoIn">Photos <span class="hint" id="photoCount">0 of 4</span></label>
+      <input id="photoIn" type="file" accept="image/*" multiple><div class="thumbs" id="thumbs"></div></div>
+    <div class="act"><button class="btn solid" type="submit" id="sendbtn">Send inspection</button><span class="msg" id="msg"></span></div>
+  </div>
+</form>
+
+<div class="card ok hidden" id="okview">
+  <div class="check">&#10003;</div><h2>Inspection sent</h2><p id="okText"></p>
+  <div class="act"><button class="btn solid" type="button" id="again">Inspect another building</button><a class="btn outline" href="../">Back to hub</a></div>
+</div>
+</main>
+
+<footer><div class="wrap"><div>City Wide of The Triad &middot; Night Ops &middot; Internal use only</div><div>GREENSBORO &bull; WINSTON-SALEM &bull; HIGH POINT</div></div></footer>
+
+<script src="nightops.js"></script>
+<script>
+NightOps.init({
+  formType: "nightInspection",
+  nameField: "inspector",
+  required: ["inspector", "date", "building", "score", "summary"],
+  onScore: function(n){ $("issuesReq").classList.toggle("hidden", n >= 8); },
+  validate: function(){
+    if(+val("score") < 8 && !val("issues")){ $("issues").classList.add("bad"); return [$("issues")]; }
+    return [];
+  },
+  build: function(){
+    var sup = [ticked("supplies"), val("suppliesOther")].filter(Boolean).join(", ");
+    return { inspector: val("inspector"), date: val("date"), building: val("building"), city: val("city"),
+      arrived: val("arrived"), vendor: val("vendor"), crewOn: val("crewOn"), uniform: val("uniform"),
+      crewNames: val("crewNames"), areas: ticked("areas"), score: val("score"), issues: val("issues"),
+      fixed: val("fixed"), followup: val("followup"), supplies: sup, summary: val("summary") };
+  },
+  okText: function(p){ return p.building + " scored " + p.score + "/10. The ops team has the recap."; }
+});
+</script>
+</body>
+</html>

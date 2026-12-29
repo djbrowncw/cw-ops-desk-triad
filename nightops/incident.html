@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../triad-auth.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incident Report | CW Ops Hub</title>
+<link rel="stylesheet" href="nightops.css">
+</head>
+<body>
+<header class="head"><div class="bar">
+  <a class="logo" href="../">City Wide <b>Triad</b></a><div class="t">Ops Hub</div>
+  <a class="back" href="../">&larr; Hub</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="crumb"><a href="../">Ops Hub</a> / Night Ops</div>
+  <h1>Incident Report</h1>
+  <p>Injuries, damage, alarms, security or anything else that went wrong at a building.</p>
+  <div class="tabs"><a href="inspection.html">Inspection</a><a href="route.html">Route Sheet</a><a class="cur" href="incident.html">Incident Report</a></div>
+</div></section>
+
+<main class="wrap">
+<form id="f" novalidate>
+  <div class="alert"><b>Someone hurt or in danger? Call 911 first.</b> Then call your manager, and fill this out once everyone is safe.</div>
+
+  <div class="card">
+    <h2>What and where</h2>
+    <div class="row">
+      <div class="fld"><label class="f" for="reporter">Your name <span class="req">*</span></label><input id="reporter" autocomplete="name"></div>
+      <div class="fld"><label class="f" for="type">Type of incident <span class="req">*</span></label>
+        <select id="type"><option value="">Choose&hellip;</option><option>Injury</option><option>Property damage</option><option>Alarm / security</option><option>Theft or missing item</option><option>Lock-out / keys</option><option>Vehicle</option><option>Client dispute</option><option>Other</option></select></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label class="f" for="date">Date it happened <span class="req">*</span></label><input id="date" type="date" data-today></div>
+      <div class="fld"><label class="f" for="time">About what time</label><input id="time" type="time"></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label class="f" for="building">Building <span class="req">*</span></label><input id="building" placeholder="Account or building name"></div>
+      <div class="fld"><label class="f" for="city">City</label>
+        <select id="city"><option value="">Choose&hellip;</option><option>Greensboro</option><option>Winston-Salem</option><option>High Point</option><option>Burlington</option><option>Other</option></select></div>
+    </div>
+    <div class="fld"><label class="f" for="people">Who was involved?</label><input id="people" placeholder="Names, and whether crew, client or someone else (include the vendor company)"></div>
+    <div class="fld"><label class="f" for="what">What happened? <span class="req">*</span></label>
+      <textarea id="what" placeholder="Step by step, as plainly as you can"></textarea></div>
+  </div>
+
+  <div class="card">
+    <h2>Follow-through</h2>
+    <div class="row">
+      <div class="fld"><label class="f" for="injury">Was anyone hurt?</label>
+        <select id="injury"><option value="">Choose&hellip;</option><option>No</option><option>Yes</option></select></div>
+      <div class="fld"><label class="f" for="police">Police or EMS called?</label>
+        <select id="police"><option value="">Choose&hellip;</option><option>No</option><option>Police</option><option>EMS</option><option>Both</option></select></div>
+    </div>
+    <div class="fld hidden" id="injuryW"><label class="f" for="injuryDetails">Who was hurt and how? <span class="req">*</span></label><textarea id="injuryDetails"></textarea></div>
+    <div class="fld hidden" id="reportW"><label class="f" for="reportNo">Report or case number</label><input id="reportNo"></div>
+    <div class="fld"><label class="f" for="client">Has the client been told?</label>
+      <select id="client"><option value="">Choose&hellip;</option><option>Yes</option><option>Not yet</option><option>Not needed</option></select></div>
+    <div class="fld"><label class="f" for="actions">What have you done so far?</label><textarea id="actions" placeholder="Who you called, what you secured, what still needs doing"></textarea></div>
+    <div class="fld photos"><label class="f" for="photoIn">Photos <span class="hint" id="photoCount">0 of 4</span></label>
+      <input id="photoIn" type="file" accept="image/*" multiple><div class="thumbs" id="thumbs"></div></div>
+    <div class="act"><button class="btn solid" type="submit" id="sendbtn">Send incident report</button><span class="msg" id="msg"></span></div>
+  </div>
+</form>
+
+<div class="card ok hidden" id="okview">
+  <div class="check">&#10003;</div><h2>Report sent</h2><p id="okText"></p>
+  <div class="act"><button class="btn solid" type="button" id="again">Report another</button><a class="btn outline" href="../">Back to hub</a></div>
+</div>
+</main>
+
+<footer><div class="wrap"><div>City Wide of The Triad &middot; Night Ops &middot; Internal use only</div><div>GREENSBORO &bull; WINSTON-SALEM &bull; HIGH POINT</div></div></footer>
+
+<script src="nightops.js"></script>
+<script>
+$("injury").addEventListener("change", function(){ $("injuryW").classList.toggle("hidden", this.value !== "Yes"); });
+$("police").addEventListener("change", function(){ $("reportW").classList.toggle("hidden", !this.value || this.value === "No"); });
+
+NightOps.init({
+  formType: "incident",
+  nameField: "reporter",
+  required: ["reporter", "type", "date", "building", "what"],
+  validate: function(){
+    if(val("injury") === "Yes" && !val("injuryDetails")){ $("injuryDetails").classList.add("bad"); return [$("injuryDetails")]; }
+    return [];
+  },
+  build: function(){
+    return { reporter: val("reporter"), type: val("type"), date: val("date"), time: val("time"),
+      building: val("building"), city: val("city"), people: val("people"), what: val("what"),
+      injury: val("injury"), injuryDetails: val("injuryDetails"), police: val("police"), reportNo: val("reportNo"),
+      client: val("client"), actions: val("actions") };
+  },
+  okText: function(p){ return "The ops team has the report for " + p.building + "." + (p.injury === "Yes" ? " Injury reports are flagged urgent." : ""); }
+});
+</script>
+</body>
+</html>

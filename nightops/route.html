@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../triad-auth.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Route Sheet | CW Ops Hub</title>
+<link rel="stylesheet" href="nightops.css">
+</head>
+<body>
+<header class="head"><div class="bar">
+  <a class="logo" href="../">City Wide <b>Triad</b></a><div class="t">Ops Hub</div>
+  <a class="back" href="../">&larr; Hub</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="crumb"><a href="../">Ops Hub</a> / Night Ops</div>
+  <h1>Route Sheet</h1>
+  <p>Log tonight's route before you head out, so the team knows where you are.</p>
+  <div class="tabs"><a href="inspection.html">Inspection</a><a class="cur" href="route.html">Route Sheet</a><a href="incident.html">Incident Report</a></div>
+</div></section>
+
+<main class="wrap">
+<form id="f" novalidate>
+  <div class="card">
+    <h2>Tonight</h2>
+    <div class="row">
+      <div class="fld"><label class="f" for="manager">Your name <span class="req">*</span></label><input id="manager" autocomplete="name"></div>
+      <div class="fld"><label class="f" for="date">Date <span class="req">*</span></label><input id="date" type="date" data-today></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label class="f" for="start">Heading out at</label><input id="start" type="time" data-now></div>
+      <div class="fld"><label class="f" for="phone">Your phone tonight</label><input id="phone" type="tel" placeholder="So the team can reach you"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Stops</h2>
+    <div class="stops" id="stops"></div>
+    <button class="btn outline small" type="button" id="addStop">+ Add a stop</button>
+    <div class="hint" style="margin-top:6px">In the order you plan to go. Building, city, and rough time.</div>
+  </div>
+
+  <div class="card">
+    <h2>Notes</h2>
+    <div class="fld"><textarea id="notes" placeholder="Anything the team should know: complaint follow-ups, initial cleans, keys or codes picked up..."></textarea></div>
+    <div class="act"><button class="btn solid" type="submit" id="sendbtn">Send route</button><span class="msg" id="msg"></span></div>
+  </div>
+</form>
+
+<div class="card ok hidden" id="okview">
+  <div class="check">&#10003;</div><h2>Route sent</h2><p id="okText"></p>
+  <div class="act"><a class="btn solid" href="inspection.html">Start an inspection</a><a class="btn outline" href="../">Back to hub</a></div>
+</div>
+</main>
+
+<footer><div class="wrap"><div>City Wide of The Triad &middot; Night Ops &middot; Internal use only</div><div>GREENSBORO &bull; WINSTON-SALEM &bull; HIGH POINT</div></div></footer>
+
+<script src="nightops.js"></script>
+<script>
+var CITIES = ["Greensboro","Winston-Salem","High Point","Burlington","Other"];
+function addStop(){
+  var d = document.createElement("div"); d.className = "stop";
+  d.innerHTML = '<input class="bld" placeholder="Building">' +
+    '<select class="cty"><option value="">City</option>' + CITIES.map(function(c){ return "<option>" + c + "</option>"; }).join("") + '</select>' +
+    '<input class="tm" type="time" aria-label="Planned time">' +
+    '<button class="x" type="button" aria-label="Remove stop">&times;</button>';
+  d.querySelector(".x").onclick = function(){ if($("stops").children.length > 1) d.remove(); };
+  $("stops").appendChild(d);
+  return d;
+}
+function stops(){
+  return Array.prototype.slice.call(document.querySelectorAll("#stops .stop")).map(function(s){
+    return { building: s.querySelector(".bld").value.trim(), city: s.querySelector(".cty").value, time: s.querySelector(".tm").value };
+  }).filter(function(s){ return s.building; });
+}
+addStop(); addStop(); addStop();
+$("addStop").onclick = function(){ addStop().querySelector(".bld").focus(); };
+
+NightOps.init({
+  formType: "routeSheet",
+  nameField: "manager",
+  required: ["manager", "date"],
+  validate: function(){
+    if(!stops().length){ var b = document.querySelector("#stops .bld"); b.classList.add("bad"); return [b]; }
+    return [];
+  },
+  build: function(){
+    return { manager: val("manager"), date: val("date"), start: val("start"), phone: val("phone"),
+      stops: stops(), notes: val("notes") };
+  },
+  okText: function(p){ return p.stops.length + " stop" + (p.stops.length === 1 ? "" : "s") + " logged. The ops team has your route."; }
+});
+</script>
+</body>
+</html>

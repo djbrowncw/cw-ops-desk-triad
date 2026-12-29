@@ -207,9 +207,9 @@ var SECTIONS = [
     {name:"Rate Sheet", href:"https://djbrowncw.github.io/cw-ops-desk-triad/ratesheet/"}
   ]},
   { label:"Night Ops", links:[
-    {name:"Night Inspection Form", href:"#"},
-    {name:"Route Sheets", href:"#"},
-    {name:"Incident Report", href:"#"}
+    {name:"Night Inspection Form", href:"https://djbrowncw.github.io/cw-ops-desk-triad/nightops/inspection.html"},
+    {name:"Route Sheets", href:"https://djbrowncw.github.io/cw-ops-desk-triad/nightops/route.html"},
+    {name:"Incident Report", href:"https://djbrowncw.github.io/cw-ops-desk-triad/nightops/incident.html"}
   ]},
   { label:"Team & Admin", links:[
     {name:"CW CRM", href:"https://gocitywide.crm.dynamics.com/"},
@@ -296,7 +296,17 @@ function buildSearchIndex(){
   });
 }
 
+function goNext(){
+  var m = location.search.match(/[?&]next=([^&]+)/);
+  if(!m) return false;
+  var next = decodeURIComponent(m[1]);
+  if(next.indexOf("https://djbrowncw.github.io/cw-ops-desk-triad/") !== 0) return false;
+  location.replace(next);
+  return true;
+}
+
 function unlock(){
+  if(goNext()) return;
   document.getElementById("gate").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
   renderNav();

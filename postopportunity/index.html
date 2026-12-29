@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="../triad-auth.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Post an Opportunity | CW Ops Hub</title>
@@ -205,12 +206,6 @@ var ENDPOINT = "https://script.google.com/macros/s/AKfycby3bAwpQBnvPWilYCO1C1Y1d
 /* Must match POST_KEY in the Apps Script handler. */
 var POST_KEY = "triad-ops-post-2026";
 
-/* Hub passcode gate: send anyone who hasn't unlocked the hub back to it. */
-(function(){
-  var ok = false;
-  try{ ok = localStorage.getItem("cwtriad_pass_ok") === "1"; }catch(e){ ok = true; }
-  if(!ok) location.replace("../");
-})();
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
