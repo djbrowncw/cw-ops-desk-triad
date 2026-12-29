@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../triad-auth.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Active Postings | CW Ops Hub</title>
+<link rel="stylesheet" href="../nightops/nightops.css">
+<style>
+.wrap{max-width:980px}
+.head .bar{max-width:980px}
+.bar2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar2 select{width:auto;min-width:150px}
+.bar2 .count{margin-left:auto;font-size:12px;font-weight:700;color:var(--grey)}
+.post{background:#fff;border:1px solid var(--border);border-left:4px solid var(--red);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px}
+.post .top{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.post h3{font-size:15px;flex:1;min-width:220px}
+.post .age{font-size:11px;font-weight:700;color:var(--grey);white-space:nowrap}
+.post .age.old{color:var(--red)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--light);border:1px solid var(--border);border-radius:10px;padding:2px 9px}
+.tag.type{background:var(--black);color:#fff;border-color:var(--black)}
+.facts{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--grey);margin-bottom:6px}
+.facts b{color:var(--black)}
+.post p{font-size:13px;white-space:pre-line}
+.empty,.loading{background:#fff;border:1px dashed var(--border);border-radius:12px;padding:26px;text-align:center;color:var(--grey);font-size:13px}
+.how{font-size:12.5px;color:var(--grey)}
+.how b{color:var(--black)}
+</style>
+</head>
+<body>
+<header class="head"><div class="bar">
+  <a class="logo" href="../">City Wide <b>Triad</b></a><div class="t">Ops Hub</div>
+  <a class="back" href="../">&larr; Hub</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="crumb"><a href="../">Ops Hub</a> / Opportunities</div>
+  <h1>Active Postings</h1>
+  <p>Everything open on the vendor Opportunities board right now.</p>
+  <div class="tabs">
+    <a href="../postopportunity/">Post an Opportunity</a>
+    <a class="cur" href="./">Active Postings</a>
+    <a href="https://djbrowncw.github.io/cw-vendor-hub-triad/opportunities.html" target="_blank" rel="noopener">Live Board &#8599;</a>
+  </div>
+</div></section>
+
+<main class="wrap">
+  <div class="bar2 hidden" id="filters">
+    <select id="fCity" aria-label="City"><option value="">All cities</option></select>
+    <select id="fService" aria-label="Service"><option value="">All services</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="loading" id="loading">Loading postings&hellip;</div>
+  <div id="list"></div>
+  <div class="empty hidden" id="empty">Nothing is open right now. <a href="../postopportunity/">Post an opportunity</a></div>
+
+  <div class="card how" style="margin-top:18px">
+    <h2>Filled or no longer open?</h2>
+    <p>Open the <b>Triad Vendor Hub Data</b> sheet, go to the <b>Opportunities</b> tab, and change that row's <b>Status</b> to <b>Filled</b> or <b>Closed</b>. It drops off the vendor board and this page right away. Vendor "I'm interested" replies go to Mike LaLama by email and are saved on the <b>Opportunity Interest</b> tab.</p>
+    <p style="margin-top:8px"><a class="btn outline small" href="https://docs.google.com/spreadsheets/d/1texioo3d95AYFy7P-_t-6dnh7aY4BmhK_NaOewZgEBs/edit" target="_blank" rel="noopener">Open the sheet &#8599;</a></p>
+  </div>
+</main>
+
+<footer><div class="wrap"><div>City Wide of The Triad &middot; Operations Hub &middot; Internal use only</div><div>GREENSBORO &bull; WINSTON-SALEM &bull; HIGH POINT</div></div></footer>
+
+<script>
+var ENDPOINT = "https://script.google.com/macros/s/AKfycby3bAwpQBnvPWilYCO1C1Y1d1lmmYvpPzMLeKby3q3TfYooGTOLChwSm7zQ_0EWygHfiA/exec";
+var opps = [];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function daysAgo(s){ var d = new Date(s); if(isNaN(d)) return null; return Math.floor((Date.now() - d.getTime()) / 86400000); }
+function fill(sel, vals){
+  vals.filter(Boolean).filter(function(v, i, a){ return a.indexOf(v) === i; }).sort().forEach(function(v){ sel.add(new Option(v, v)); });
+}
+function render(){
+  var c = $("fCity").value, s = $("fService").value;
+  var shown = opps.filter(function(o){ return (!c || o.city === c) && (!s || o.service === s); });
+  $("list").innerHTML = shown.map(function(o){
+    var age = daysAgo(o.posted), ageTxt = age === null ? "" : age <= 0 ? "Posted today" : "Open " + age + " day" + (age === 1 ? "" : "s");
+    var sq = o.sqft ? Number(String(o.sqft).replace(/,/g, "")) : 0;
+    var facts = [["Schedule", o.schedule], ["Size", sq ? sq.toLocaleString("en-US") + " sq ft" : ""], ["Start", o.start]]
+      .filter(function(f){ return f[1]; });
+    return '<article class="post"><div class="top"><h3>' + esc(o.title) + '</h3>' +
+      (ageTxt ? '<span class="age' + (age >= 30 ? ' old' : '') + '">' + esc(ageTxt) + '</span>' : '') + '</div>' +
+      '<div class="tags">' + (o.type ? '<span class="tag type">' + esc(o.type) + '</span>' : '') +
+        (o.city ? '<span class="tag">' + esc(o.city) + '</span>' : '') + (o.service ? '<span class="tag">' + esc(o.service) + '</span>' : '') + '</div>' +
+      (facts.length ? '<div class="facts">' + facts.map(function(f){ return '<span>' + f[0] + ': <b>' + esc(f[1]) + '</b></span>'; }).join("") + '</div>' : '') +
+      '<p>' + esc(o.details) + '</p></article>';
+  }).join("");
+  $("count").textContent = shown.length + " open";
+  $("empty").classList.toggle("hidden", shown.length > 0);
+}
+fetch(ENDPOINT + "?action=opps").then(function(r){ return r.json(); }).then(function(res){
+  $("loading").classList.add("hidden");
+  opps = (res && res.ok && res.opportunities) || [];
+  opps.sort(function(a, b){ return (daysAgo(b.posted) || 0) - (daysAgo(a.posted) || 0); });
+  fill($("fCity"), opps.map(function(o){ return o.city; }));
+  fill($("fService"), opps.map(function(o){ return o.service; }));
+  $("filters").classList.toggle("hidden", !opps.length);
+  render();
+}).catch(function(){
+  $("loading").textContent = "Couldn't load postings just now. Refresh in a minute.";
+});
+$("fCity").onchange = render; $("fService").onchange = render;
+</script>
+</body>
+</html>
