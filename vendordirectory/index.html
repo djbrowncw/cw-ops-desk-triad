@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../triad-auth.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendor Directory | CW Ops Hub</title>
+<link rel="stylesheet" href="../nightops/nightops.css">
+<style>
+.wrap,.head .bar{max-width:1080px}
+.bar2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar2 input{flex:1;min-width:220px;width:auto}
+.bar2 select{width:auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chips button{font-family:inherit;font-size:12px;font-weight:700;background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:6px 13px;cursor:pointer;color:var(--black)}
+.chips button.on{border-color:var(--red);background:#fdf2f2;color:var(--red)}
+.count{font-size:12px;font-weight:700;color:var(--grey);margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.v{background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:7px}
+.v h3{font-size:14px;line-height:1.35}
+.v .sub{font-size:12px;color:var(--grey)}
+.pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;border-radius:10px;padding:2px 8px;margin-right:4px;background:var(--light);border:1px solid var(--border);color:var(--black)}
+.pill.js{background:var(--black);color:#fff;border-color:var(--black)}
+.pill.os{background:#fff;color:var(--red);border-color:var(--red)}
+.pill.warn{background:#fff6dd;border-color:var(--gold)}
+.pill.badp{background:var(--red);color:#fff;border-color:var(--red)}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.act a{font-size:12px;font-weight:700;border:1.5px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--black)}
+.act a:hover{border-color:var(--red);color:var(--red)}
+.facts{font-size:11.5px;color:var(--grey);border-top:1px solid var(--border);padding-top:7px;margin-top:auto}
+.facts b{color:var(--black)}
+.empty{background:#fff;border:1px dashed var(--border);border-radius:12px;padding:26px;text-align:center;color:var(--grey);font-size:13px}
+</style>
+</head>
+<body>
+<header class="head"><div class="bar">
+  <a class="logo" href="../">City Wide <b>Triad</b></a><div class="t">Ops Hub</div>
+  <a class="back" href="../">&larr; Hub</a>
+</div></header>
+<section class="hero"><div class="wrap">
+  <div class="crumb"><a href="../">Ops Hub</a> / Vendors</div>
+  <h1>Vendor Directory</h1>
+  <p>Active Triad JS and OS contractors from Dynamics 365 and Business Central<span id="asof"></span>.</p>
+</div></section>
+<main class="wrap">
+  <form class="card" id="gate" style="max-width:420px;margin:0 auto">
+    <h2>Enter the directory passcode</h2>
+    <p class="hint" style="margin-bottom:10px">This is separate from the Ops Hub passcode.</p>
+    <label class="f" for="pass">Passcode</label>
+    <input id="pass" type="password" autocomplete="off">
+    <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap">
+      <button type="submit" id="open" style="font-family:inherit;font-size:13px;font-weight:700;background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 18px;cursor:pointer">Open directory</button>
+      <span id="gmsg" role="alert" style="font-size:12px;font-weight:700;color:var(--red)"></span></div>
+  </form>
+  <div id="dir" class="hidden">
+  <div class="bar2">
+    <input id="q" type="search" placeholder="Search company, contact, city, phone or email" aria-label="Search vendors">
+    <select id="city" aria-label="City"><option value="">All cities</option></select>
+  </div>
+  <div class="chips" id="chips">
+    <button type="button" data-g="type" data-v="JS">JS</button>
+    <button type="button" data-g="type" data-v="OS">OS</button>
+    <button type="button" data-g="work" data-v="1">Working in the last 90 days</button>
+    <button type="button" data-g="ins" data-v="1">Insurance expired or due in 30 days</button>
+  </div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div class="grid" id="list"></div>
+  <div class="empty hidden" id="empty">No vendors match. Clear a filter or shorten the search.</div>
+  </div>
+</main>
+<footer><div class="wrap"><div>City Wide of The Triad &middot; Operations Hub &middot; Internal use only</div><div>GREENSBORO &bull; WINSTON-SALEM &bull; HIGH POINT</div></div></footer>
+<script>
+var ENDPOINT = "https://script.google.com/macros/s/AKfycby3bAwpQBnvPWilYCO1C1Y1d1lmmYvpPzMLeKby3q3TfYooGTOLChwSm7zQ_0EWygHfiA/exec";
+var VENDORS = [], AS_OF = "", f = {type:"", work:"", ins:""};
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function day(s){ return new Date(s + "T12:00:00"); }
+function fmt(s){ return day(s).toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"}); }
+function tel(p){ return p.length === 10 ? "(" + p.slice(0,3) + ") " + p.slice(3,6) + "-" + p.slice(6) : p; }
+var today = new Date(); today.setHours(0,0,0,0);
+function prepare(){
+VENDORS.forEach(function(v){
+  v.isJS = v.t !== "OS"; v.isOS = v.t !== "JS" || !!v.os;
+  v.last = v.os > v.js ? v.os : v.js;
+  v.working = v.a > 0 || (!!v.last && (day(AS_OF) - day(v.last)) / 864e5 <= 90);
+  v.ins = [["GL", v.gl], ["WC", v.wx ? "" : v.wc]].filter(function(x){ return x[1]; }).map(function(x){
+    return {k:x[0], d:x[1], left:Math.floor((day(x[1]) - today) / 864e5)}; });
+  v.due = v.ins.some(function(i){ return i.left <= 30; });
+  v.hay = [v.n, v.c, v.city, v.e, v.p, tel(v.p), v.p2, v.v].join(" ").toLowerCase();
+});
+VENDORS.map(function(v){ return v.city; }).filter(function(c, i, a){ return c && a.indexOf(c) === i; }).sort().forEach(function(c){ $("city").add(new Option(c, c)); });
+}
+function card(v){
+  var pills = (v.isJS ? '<span class="pill js">JS</span>' : '') + (v.isOS ? '<span class="pill os">OS</span>' : '') +
+    (v.working ? '' : '<span class="pill">No recent work</span>') + (v.w ? '<span class="pill warn">Not active in Dynamics</span>' : '') +
+    v.ins.filter(function(i){ return i.left <= 30; }).map(function(i){
+      return '<span class="pill ' + (i.left < 0 ? 'badp' : 'warn') + '">' + i.k + (i.left < 0 ? ' expired ' : ' due ') + fmt(i.d) + '</span>'; }).join("");
+  var ins = v.ins.map(function(i){ return i.k + " <b>" + fmt(i.d) + "</b>"; }).concat(v.wx ? ["WC exempt"] : []).join(" &middot; ");
+  return '<article class="v"><div>' + pills + '</div><h3>' + esc(v.n) + '</h3><div class="sub">' + esc(v.c) + (v.city ? ' &middot; ' + esc(v.city) : '') + '</div>' +
+    '<div class="act">' + [v.p, v.p2].filter(Boolean).map(function(p){ return '<a href="tel:' + p + '">' + tel(p) + '</a>'; }).join("") +
+    (v.e ? '<a href="mailto:' + esc(v.e) + '">Email</a>' : '') + '</div>' +
+    '<div class="facts">' + (v.a ? '<b>' + v.a + '</b> current account' + (v.a === 1 ? '' : 's') + ' &middot; ' : '') +
+    (v.os ? 'Last OS invoice <b>' + fmt(v.os) + '</b>' : v.js ? 'Last contract invoice <b>' + fmt(v.js) + '</b>' : 'No 2026 invoices') +
+    (ins ? '<br>Insurance: ' + ins : '') + '<br>BC vendor ' + esc(v.v) + '</div></article>';
+}
+function render(){
+  var q = $("q").value.trim().toLowerCase(), c = $("city").value;
+  var s = VENDORS.filter(function(v){
+    return (!q || v.hay.indexOf(q) >= 0) && (!c || v.city === c) && (!f.type || (f.type === "JS" ? v.isJS : v.isOS)) && (!f.work || v.working) && (!f.ins || v.due); });
+  $("list").innerHTML = s.map(card).join("");
+  $("count").textContent = s.length + " of " + VENDORS.length + " vendors";
+  $("empty").classList.toggle("hidden", s.length > 0);
+}
+$("q").oninput = render; $("city").onchange = render;
+$("chips").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return; var g = b.getAttribute("data-g"), x = b.getAttribute("data-v");
+  f[g] = f[g] === x ? "" : x;
+  document.querySelectorAll("#chips button").forEach(function(k){ var on = f[k.getAttribute("data-g")] === k.getAttribute("data-v"); k.classList.toggle("on", on); k.setAttribute("aria-pressed", on); });
+  render();
+});
+/* The list lives in a private sheet. It is only sent back when the passcode is right. */
+function load(pass, quiet){
+  $("open").disabled = true; $("open").textContent = "Opening..."; $("gmsg").textContent = "";
+  fetch(ENDPOINT, {method:"POST", body:JSON.stringify({formType:"vendorDir", pass:pass}), headers:{"Content-Type":"text/plain;charset=utf-8"}})
+    .then(function(r){ return r.json(); }).then(function(res){
+      if(!res || !res.ok) throw new Error(res && res.error || "Could not open the directory.");
+      try{ sessionStorage.setItem("cwtriad_vdir", pass); }catch(e){}
+      VENDORS = res.vendors; AS_OF = res.asOf; $("asof").textContent = AS_OF ? ", as of " + fmt(AS_OF) : "";
+      prepare(); render(); $("gate").classList.add("hidden"); $("dir").classList.remove("hidden");
+    }).catch(function(err){
+      try{ sessionStorage.removeItem("cwtriad_vdir"); }catch(e){}
+      $("open").disabled = false; $("open").textContent = "Open directory"; $("gmsg").textContent = quiet ? "" : err.message;
+    });
+}
+$("gate").addEventListener("submit", function(e){ e.preventDefault(); var p = $("pass").value.trim(); if(p) load(p); });
+(function(){ var p = ""; try{ p = sessionStorage.getItem("cwtriad_vdir") || ""; }catch(e){} if(p) load(p, true); })();
+</script>
+</body>
+</html>
